@@ -5,54 +5,41 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import javax.swing.JOptionPane;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
 
 
 public class LoginPg extends javax.swing.JFrame {
     
     public static boolean login(String username, String password) {
-        Connection conn = DBConnection.getConnection();
-        if (conn == null) {
-            JOptionPane.showMessageDialog(null, "Database connection failed!");
-            return false;
-        }
-
-        try {
-            String hashedPassword = hashPassword(password);
-            String query = "SELECT * FROM users WHERE username = ? AND password = ?";
-            PreparedStatement ps = conn.prepareStatement(query);
-            ps.setString(1, username);
-            ps.setString(2, hashedPassword);
-
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                JOptionPane.showMessageDialog(null, "✅ Login Successful! Welcome " + username);
-                return true;
-            } else {
-                JOptionPane.showMessageDialog(null, "❌ Invalid username or password!");
-                return false;
-            }
-        } catch (HeadlessException | SQLException e) {
-            JOptionPane.showMessageDialog(null, "Error: " + e.getMessage());
-            return false;
-        }
+    Connection conn = DBConnection.getConnection();
+    if (conn == null) {
+        JOptionPane.showMessageDialog(null, "Database connection failed!");
+        return false;
     }
 
-    private static String hashPassword(String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder sb = new StringBuilder();
-            for (byte b : hash) sb.append(String.format("%02x", b));
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    try {
+        String query = "SELECT * FROM users WHERE username=? AND password=?";
+        PreparedStatement ps = conn.prepareStatement(query);
+        ps.setString(1, username);
+        ps.setString(2, password); // plain text now
+        ResultSet rs = ps.executeQuery();
 
-    // ✅ now the constructor is still *inside* the class
+        if (rs.next()) {
+            boolean isAdmin = rs.getBoolean("is_admin");
+            JOptionPane.showMessageDialog(null, "✅ Login Successful! Welcome " + username +
+                                                (isAdmin ? " (Admin)" : ""));
+            return true;
+        } else {
+            JOptionPane.showMessageDialog(null, "❌ Invalid username or password!");
+            return false;
+        }
+    } catch (SQLException e) {
+        e.printStackTrace();
+        return false;
+    }
+}
+
+    /* */// ✅ now the constructor is still *inside* the class
     public LoginPg() {
         initComponents();
     }
@@ -94,10 +81,12 @@ public class LoginPg extends javax.swing.JFrame {
         });
 
         btncreateacc.setBackground(new java.awt.Color(0, 204, 255));
+        btncreateacc.setForeground(new java.awt.Color(102, 102, 102));
         btncreateacc.setText("Create Account");
         btncreateacc.setToolTipText("");
 
         btnsignin.setBackground(new java.awt.Color(0, 204, 255));
+        btnsignin.setForeground(new java.awt.Color(102, 102, 102));
         btnsignin.setText("Sign In");
         btnsignin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
